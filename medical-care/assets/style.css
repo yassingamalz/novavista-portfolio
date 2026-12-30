@@ -121,7 +121,7 @@ footer h2{font-size:1.05rem;color:#fff;margin-bottom:6px}
 footer a{display:block;padding:5px 0}footer a:hover{color:#fff;text-decoration:underline;text-underline-offset:5px}
 footer .two{columns:2;column-gap:20px}footer .two h2{column-span:all}
 .flogo svg{height:62px;width:auto;stroke:none;margin-bottom:16px}footer p{max-width:40ch;margin-bottom:6px}
-footer .by{grid-column:1/-1;max-width:none;margin:0;padding-top:22px;border-top:1px solid #ffffff2e}.by a{display:inline-block;color:#fff;font-weight:600;padding:8px 2px}
+footer .by{grid-column:1/-1;max-width:none;margin:0;padding-top:22px;border-top:1px solid #ffffff2e}footer .by{display:flex;align-items:center;gap:16px}.by a{display:block;padding:6px 0}.by img{width:132px;height:auto}
 .mbar{display:none}
 
 .top{background:var(--navy);color:#d5e4f1}.top .w{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 48px;align-items:center;min-height:270px}.top .w>div{display:grid;gap:12px;padding-block:36px}.top h1{color:#fff}.top p{font-size:1.1rem}.top{overflow:clip}.top .arch{align-self:end;display:grid;place-items:end center;width:270px;height:236px;margin-top:34px;margin-inline-end:2vw;overflow:hidden;background:var(--mist);border-radius:135px 135px 0 0}.top .d-lab{height:150px;margin-bottom:22px}.top .d-steth{height:206px;margin-bottom:12px}.top .d-coat{height:270px;margin-bottom:-66px}
