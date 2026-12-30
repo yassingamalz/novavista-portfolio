@@ -16,7 +16,7 @@ function booking(f) {
   let day = '', time = '';
   const tell = (ar, en, bad) => { msg.textContent = say(ar, en); msg.classList.toggle('bad', !!bad); if (sent) { sent.hidden = true; btn.hidden = !!own().phone } };
   const doctor = () => (f.querySelector('[name=doctor]:checked') || f.querySelector('[name=doctor][type=hidden]') || {}).value || '';
-  // a doctor with own days, closing hour or WhatsApp number ("own" in content.json); the others follow the clinic
+  // a doctor with own days, closing hour or WhatsApp number ("own" in content.json); days and hours of the others follow the clinic
   const own = () => MC.own[doctor()] || {};
   const hours = () => SLOTS.filter(s => mins(s) < mins(own().until || UNTIL));
   const label = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString(MC.lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' });
@@ -62,7 +62,7 @@ function booking(f) {
     if (!/^01[0125]\d{8}$/.test(phone)) { phoneEl.setAttribute('aria-invalid', true); return fail(phoneEl, 'اكتب رقم موبايل صحيح من 11 رقم.', 'Enter a valid 11-digit mobile number.') }
     const long = new Date(day + 'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
     const text = ['طلب حجز من الموقع', 'الدكتور: ' + MC.doctors[doc], `اليوم: ${long} (${day})`, `الساعة: ${time} مساءً`, 'الاسم: ' + name, 'الموبايل: ' + phone, 'ممكن تأكدوا لي إن الدكتور متاح في الميعاد ده؟'].join('\n');
-    const url = `https://wa.me/${own().wa || MC.wa}?text=${encodeURIComponent('[تجربة من نسخة المعاينة] ' + text)}`;
+    const url = `https://wa.me/${own().wa}?text=${encodeURIComponent('[تجربة من نسخة المعاينة] ' + text)}`;
     // the clinic also books patients directly, so only its reply on WhatsApp confirms
     tell('طلبك جاهز.', 'Your request is ready.'); btn.hidden = true; sent.hidden = false; sent.querySelector('a').href = url; sent.querySelector('a').focus();
     const w = open(url, '_blank'); if (w) w.opener = null; else if (!window.PREVIEW) location.href = url;
@@ -83,11 +83,10 @@ function lab() {
     });
     document.querySelector('.none').hidden = any;
   };
-  const boxes = [...document.querySelectorAll('.tests input')], link = ask.querySelector('a');
+  const boxes = [...document.querySelectorAll('.tests input')];
   const sum = () => {
     const on = boxes.filter(b => b.checked).map(b => b.value); ask.hidden = !on.length; document.body.classList.toggle('asking', !!on.length);
     ask.querySelector('b').textContent = say(on.length === 1 ? 'تحليل واحد' : on.length === 2 ? 'تحليلين' : on.length + (on.length < 11 ? ' تحاليل' : ' تحليل'), on.length + (on.length === 1 ? ' test' : ' tests'));
-    link.href = `https://wa.me/${MC.wa}?text=${encodeURIComponent('[تجربة من نسخة المعاينة] ' + say('السلام عليكم، عايز أعرف سعر وتوفر التحاليل دي:', 'Hello, I would like the price and availability of these tests:') + '\n' + on.map(x => '- ' + x).join('\n'))}`;
   };
   boxes.forEach(b => b.onchange = sum); ask.querySelector('button').onclick = () => { boxes.forEach(b => b.checked = false); sum(); q.focus() }; sum();
 }
