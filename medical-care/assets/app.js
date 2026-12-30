@@ -1,5 +1,6 @@
 // Medical Care Polyclinic. start() wires one page; preview.html calls it again for each view.
-// To confirm bookings online instead of by WhatsApp, put the link of the Google Apps Script here (same protocol as the first site).
+// Link of the Google Apps Script with the shared list of bookings (booking/README.md). With it a booked time closes for every visitor.
+// Empty: nothing closes, the request only goes to WhatsApp.
 const API = '';
 const SLOTS = ['6:00', '6:30', '7:00', '7:30', '8:00', '8:30', '9:00', '9:30'], UNTIL = '9:00';
 const OPEN_DAYS = 14, CLOSED = 5; // Friday
@@ -14,9 +15,9 @@ const cairo = () => {
 };
 
 function booking(f) {
-  const $ = s => f.querySelector(s), msg = $('.say'), days = $('.days'), slots = $('.slots'), btn = $('[type=submit]');
+  const $ = s => f.querySelector(s), msg = $('.say'), days = $('.days'), slots = $('.slots'), btn = $('[type=submit]'), sent = $('.sent');
   let day = '', time = '', taken = [], seq = 0;
-  const tell = (ar, en, bad) => { msg.textContent = say(ar, en); msg.classList.toggle('bad', !!bad) };
+  const tell = (ar, en, bad) => { msg.textContent = say(ar, en); msg.classList.toggle('bad', !!bad); if (sent) { sent.hidden = true; btn.hidden = !!own().phone } };
   const doctor = () => (f.querySelector('[name=doctor]:checked') || f.querySelector('[name=doctor][type=hidden]') || {}).value || '';
   // a doctor with own days, closing hour or WhatsApp number ("own" in content.json); the others follow the clinic
   const own = () => MC.own[doctor()] || {};
@@ -48,13 +49,13 @@ function booking(f) {
     const n = cairo(); slots.textContent = '';
     hours().forEach(s => {
       const off = taken.includes(s) || (day === n.d && mins(s) <= n.m); if (off && time === s) time = '';
-      chip(slots, time === s, off, [s], () => { time = s; tell('', ''); drawSlots(); slots.querySelector('[aria-pressed=true]').focus() });
+      chip(slots, time === s, off, taken.includes(s) ? [s, say('محجوز', 'Booked')] : [s], () => { time = s; tell('', ''); drawSlots(); slots.querySelector('[aria-pressed=true]').focus() });
     });
   };
   const load = async () => {
     taken = []; drawSlots(); if (!API || !doctor()) return; const my = ++seq;
-    try { const r = await (await fetch(API + '?' + new URLSearchParams({ doctor: doctor(), date: day }))).json(); if (my !== seq) return; if (!r.ok) throw 0; taken = r.taken; drawSlots() }
-    catch { if (my === seq) tell('تعذر تحميل المواعيد، اتصل بالعيادة.', 'Could not load the times. Please call the clinic.', 1) }
+    try { const r = await (await fetch(API + '?' + new URLSearchParams({ doctor: doctor(), date: day }), { signal: AbortSignal.timeout(15000) })).json(); if (my !== seq) return; if (!r.ok) throw 0; taken = r.taken; drawSlots() }
+    catch { } // list not reachable: the times stay open and WhatsApp still confirms
   };
   f.querySelectorAll('[name=doctor]').forEach(r => r.onchange = () => { tell('', ''); byPhone(); drawDays(); load() });
   f.onsubmit = async ev => {
@@ -67,25 +68,26 @@ function booking(f) {
     if (!time) return fail(slots.querySelector('button:enabled'), 'اختار الساعة.', 'Choose a time.');
     if (name.length < 2) { nameEl.setAttribute('aria-invalid', true); return fail(nameEl, 'اكتب اسمك.', 'Enter your name.') }
     if (!/^01[0125]\d{8}$/.test(phone)) { phoneEl.setAttribute('aria-invalid', true); return fail(phoneEl, 'اكتب رقم موبايل صحيح من 11 رقم.', 'Enter a valid 11-digit mobile number.') }
+    const long = new Date(day + 'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const text = ['طلب حجز من الموقع', 'الدكتور: ' + MC.doctors[doc], `اليوم: ${long} (${day})`, `الساعة: ${time} مساءً`, 'الاسم: ' + name, 'الموبايل: ' + phone, 'ممكن تأكدوا لي إن الدكتور متاح في الميعاد ده؟'].join('\n');
+    const url = `https://wa.me/${own().wa || MC.wa}?text=${encodeURIComponent('[تجربة من نسخة المعاينة] ' + text)}`;
+    // the last step is always WhatsApp: the clinic also books patients directly, so only its reply confirms
+    const ask = (ar, en) => { tell(ar, en); btn.hidden = true; sent.hidden = false; const a = sent.querySelector('a'); a.href = url; a.focus() };
     if (!API) {
-      const long = new Date(day + 'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-      const text = ['طلب حجز من الموقع', 'الدكتور: ' + MC.doctors[doc], `اليوم: ${long} (${day})`, `الساعة: ${time} مساءً`, 'الاسم: ' + name, 'الموبايل: ' + phone].join('\n');
-      const url = `https://wa.me/${own().wa || MC.wa}?text=${encodeURIComponent('[تجربة من نسخة المعاينة] ' + text)}`, w = open(url, '_blank');
-      if (w) w.opener = null; else if (!window.PREVIEW) location.href = url;
-      return tell('دوس إرسال في واتساب، والحجز يتأكد لما العيادة ترد.', 'Press send in WhatsApp. Your booking is confirmed when the clinic replies.');
+      ask('طلبك جاهز.', 'Your request is ready.');
+      const w = open(url, '_blank'); if (w) w.opener = null; else if (!window.PREVIEW) location.href = url;
+      return;
     }
-    btn.disabled = true; tell('جاري الحجز…', 'Booking…');
-    try {
-      const r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ doctor: doc, date: day, time, name, phone }) })).json();
-      if (r.ok) { const t = time; time = ''; await load(); tell(`تم حجز ميعاد ${t} يوم ${day}.`, `Booked: ${t} on ${day}.`) }
-      else {
-        await load();
-        if (r.error === 'taken') tell('الميعاد ده لسه محجوز حالاً، اختار غيره.', 'That time was just taken. Pick another.', 1);
-        else if (r.error === 'limit') tell('عندك حجز بالفعل مع الدكتور في اليوم ده.', 'You already have a booking that day.', 1);
-        else tell('الحجز متمش، اتصل بالعيادة.', 'The booking failed. Please call the clinic.', 1);
-      }
-    } catch { tell('مش متأكدين إن الحجز تم، اتصل بالعيادة للتأكيد.', 'We could not confirm the booking. Please call the clinic.', 1) }
+    btn.disabled = true; tell('جاري حجز الميعاد…', 'Booking the time…');
+    let r = {};
+    try { r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ doctor: doc, date: day, time, name, phone }), signal: AbortSignal.timeout(20000) })).json() }
+    catch { } // list not reachable: go on with WhatsApp alone
     btn.disabled = false;
+    if (r.ok) { const t = time; ask(`الميعاد اتقفل باسمك: الساعة ${t} يوم ${label(day, { weekday: 'long', day: 'numeric', month: 'long' })}.`, `This time is held for you: ${t} pm, ${label(day, { weekday: 'long', day: 'numeric', month: 'long' })}.`); time = ''; return load() }
+    if (r.error === 'taken') { time = ''; await load(); return tell('الميعاد ده لسه محجوز حالاً، اختار غيره.', 'That time was just taken. Pick another.', 1) }
+    if (r.error === 'limit') return tell('عندك حجز بالفعل مع الدكتور في اليوم ده.', 'You already have a booking with this doctor that day.', 1);
+    if (r.error === 'many') return tell('الرقم ده عليه كذا حجز جاي، اتصل بالعيادة لو محتاج ميعاد تاني.', 'This number already has several bookings. Please call the clinic for another one.', 1);
+    ask('طلبك جاهز.', 'Your request is ready.');
   };
   byPhone(); drawDays(); load();
 }
