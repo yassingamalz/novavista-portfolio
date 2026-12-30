@@ -26,6 +26,12 @@ function booking(f) {
     const b = document.createElement('button'); b.type = 'button'; b.disabled = off; b.setAttribute('aria-pressed', on);
     html.forEach(t => { const s = document.createElement('span'); s.textContent = t; b.append(s) }); b.onclick = click; box.append(b);
   };
+  // a doctor who books by phone only: the number takes the place of days, times and form
+  const byPhone = () => {
+    const n = own().phone, box = $('.byphone'); if (!box) return;
+    box.hidden = !n; if (n) { box.querySelector('a').href = 'tel:+2' + n; box.querySelector('bdi').textContent = n }
+    [days.parentNode, slots.parentNode, $('.pair'), btn, $('.hint')].forEach(x => x.hidden = !!n);
+  };
   const drawDays = () => {
     const n = cairo(), keep = days.scrollLeft, o = own(), open = []; days.textContent = '';
     for (let i = 0; i <= OPEN_DAYS; i++) {
@@ -50,9 +56,9 @@ function booking(f) {
     try { const r = await (await fetch(API + '?' + new URLSearchParams({ doctor: doctor(), date: day }))).json(); if (my !== seq) return; if (!r.ok) throw 0; taken = r.taken; drawSlots() }
     catch { if (my === seq) tell('تعذر تحميل المواعيد، اتصل بالعيادة.', 'Could not load the times. Please call the clinic.', 1) }
   };
-  f.querySelectorAll('[name=doctor]').forEach(r => r.onchange = () => { tell('', ''); drawDays(); load() });
+  f.querySelectorAll('[name=doctor]').forEach(r => r.onchange = () => { tell('', ''); byPhone(); drawDays(); load() });
   f.onsubmit = async ev => {
-    ev.preventDefault();
+    ev.preventDefault(); if (own().phone) return;
     const doc = doctor(), nameEl = $('[name=name]'), phoneEl = $('[name=phone]'), name = nameEl.value.trim();
     const phone = phoneEl.value.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
     const fail = (el, ar, en) => { tell(ar, en, 1); el?.focus() };
@@ -81,7 +87,7 @@ function booking(f) {
     } catch { tell('مش متأكدين إن الحجز تم، اتصل بالعيادة للتأكيد.', 'We could not confirm the booking. Please call the clinic.', 1) }
     btn.disabled = false;
   };
-  drawDays(); load();
+  byPhone(); drawDays(); load();
 }
 
 function lab() {

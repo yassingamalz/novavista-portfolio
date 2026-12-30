@@ -72,6 +72,7 @@ header nav a[aria-current]{color:var(--navy);background:var(--mist)}
 .side{display:grid;gap:14px;align-content:start}
 .side img{margin-top:14px;width:100%;height:auto;max-height:560px;object-fit:cover;object-position:top;border-radius:22px;border-start-start-radius:50% 38%;border-start-end-radius:50% 38%}
 .book{display:grid;gap:26px;align-content:start;background:var(--soft);border-radius:28px;padding:clamp(18px,3vw,36px)}
+.byphone{display:grid;gap:18px;justify-items:start}.byphone p{font-size:1.1rem;font-weight:600;color:var(--navy)}
 fieldset{border:0;margin:0;padding:0}legend,.pair label{font-weight:600;color:var(--navy);padding:0}legend{margin-bottom:10px}
 .docs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 10px}
 .docs label{position:relative;display:block;text-align:center;line-height:1.4;cursor:pointer;padding:8px 4px 10px;border-radius:16px;border:2px solid transparent;transition:background-color .18s,border-color .18s}
