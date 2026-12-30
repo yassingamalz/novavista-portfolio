@@ -1,7 +1,7 @@
 // Medical Care Polyclinic. start() wires one page; preview.html calls it again for each view.
 // To confirm bookings online instead of by WhatsApp, put the link of the Google Apps Script here (same protocol as the first site).
 const API = '';
-const SLOTS = ['6:00', '6:30', '7:00', '7:30', '8:00', '8:30'];
+const SLOTS = ['6:00', '6:30', '7:00', '7:30', '8:00', '8:30', '9:00', '9:30'], UNTIL = '9:00';
 const OPEN_DAYS = 14, CLOSED = 5; // Friday
 const mins = s => { const [a, b] = s.split(':').map(Number); return (a + 12) * 60 + b };
 const say = (ar, en) => MC.lang === 'en' ? en : ar;
@@ -18,25 +18,29 @@ function booking(f) {
   let day = '', time = '', taken = [], seq = 0;
   const tell = (ar, en, bad) => { msg.textContent = say(ar, en); msg.classList.toggle('bad', !!bad) };
   const doctor = () => (f.querySelector('[name=doctor]:checked') || f.querySelector('[name=doctor][type=hidden]') || {}).value || '';
+  // a doctor with own days, closing hour or WhatsApp number ("own" in content.json); the others follow the clinic
+  const own = () => MC.own[doctor()] || {};
+  const hours = () => SLOTS.filter(s => mins(s) < mins(own().until || UNTIL));
   const label = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString(MC.lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' });
   const chip = (box, on, off, html, click) => {
     const b = document.createElement('button'); b.type = 'button'; b.disabled = off; b.setAttribute('aria-pressed', on);
     html.forEach(t => { const s = document.createElement('span'); s.textContent = t; b.append(s) }); b.onclick = click; box.append(b);
   };
   const drawDays = () => {
-    const n = cairo(), keep = days.scrollLeft; days.textContent = '';
+    const n = cairo(), keep = days.scrollLeft, o = own(), open = []; days.textContent = '';
     for (let i = 0; i <= OPEN_DAYS; i++) {
       const d = new Date(n.d + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + i);
-      const k = d.toISOString().slice(0, 10);
-      if (d.getUTCDay() === CLOSED || (i === 0 && n.m >= mins(SLOTS.at(-1)))) continue;
-      if (!day) day = k;
-      chip(days, day === k, false, [label(k, { weekday: 'long' }), label(k, { day: 'numeric' }), label(k, { month: 'long' })], () => { day = k; time = ''; tell('', ''); drawDays(); load(); days.querySelector('[aria-pressed=true]').focus() });
+      if (d.getUTCDay() === CLOSED || (o.days && !o.days.includes(d.getUTCDay())) || (i === 0 && n.m >= mins(hours().at(-1)))) continue;
+      open.push(d.toISOString().slice(0, 10));
     }
+    if (!open.includes(day)) { day = open[0]; time = '' }
+    if (!hours().includes(time)) time = '';
+    open.forEach(k => chip(days, day === k, false, [label(k, { weekday: 'long' }), label(k, { day: 'numeric' }), label(k, { month: 'long' })], () => { day = k; time = ''; tell('', ''); drawDays(); load(); days.querySelector('[aria-pressed=true]').focus() }));
     days.scrollLeft = keep;
   };
   const drawSlots = () => {
     const n = cairo(); slots.textContent = '';
-    SLOTS.forEach(s => {
+    hours().forEach(s => {
       const off = taken.includes(s) || (day === n.d && mins(s) <= n.m); if (off && time === s) time = '';
       chip(slots, time === s, off, [s], () => { time = s; tell('', ''); drawSlots(); slots.querySelector('[aria-pressed=true]').focus() });
     });
@@ -46,7 +50,7 @@ function booking(f) {
     try { const r = await (await fetch(API + '?' + new URLSearchParams({ doctor: doctor(), date: day }))).json(); if (my !== seq) return; if (!r.ok) throw 0; taken = r.taken; drawSlots() }
     catch { if (my === seq) tell('تعذر تحميل المواعيد، اتصل بالعيادة.', 'Could not load the times. Please call the clinic.', 1) }
   };
-  f.querySelectorAll('[name=doctor]').forEach(r => r.onchange = () => { tell('', ''); load() });
+  f.querySelectorAll('[name=doctor]').forEach(r => r.onchange = () => { tell('', ''); drawDays(); load() });
   f.onsubmit = async ev => {
     ev.preventDefault();
     const doc = doctor(), nameEl = $('[name=name]'), phoneEl = $('[name=phone]'), name = nameEl.value.trim();
@@ -60,7 +64,7 @@ function booking(f) {
     if (!API) {
       const long = new Date(day + 'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
       const text = ['طلب حجز من الموقع', 'الدكتور: ' + MC.doctors[doc], `اليوم: ${long} (${day})`, `الساعة: ${time} مساءً`, 'الاسم: ' + name, 'الموبايل: ' + phone].join('\n');
-      const url = `https://wa.me/${MC.wa}?text=${encodeURIComponent('[تجربة من نسخة المعاينة] ' + text)}`, w = open(url, '_blank');
+      const url = `https://wa.me/${own().wa || MC.wa}?text=${encodeURIComponent('[تجربة من نسخة المعاينة] ' + text)}`, w = open(url, '_blank');
       if (w) w.opener = null; else if (!window.PREVIEW) location.href = url;
       return tell('دوس إرسال في واتساب، والحجز يتأكد لما العيادة ترد.', 'Press send in WhatsApp. Your booking is confirmed when the clinic replies.');
     }
