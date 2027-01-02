@@ -134,7 +134,7 @@ footer .by{grid-column:1/-1;max-width:none;margin:0;padding-top:22px;border-top:
 .prof{background:var(--navy);color:#d5e4f1}
 .prof .w{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:end;padding-top:clamp(28px,4vw,52px)}
 .prof .room{border-end-start-radius:0;border-end-end-radius:0}
-.prof .w>div{display:grid;gap:12px;align-self:center;padding-bottom:36px}.prof h1{color:#fff}.prof .sp{color:#7fd6da;font-size:1.2rem}.prof .when{color:inherit}.prof .act{margin-top:10px}
+.prof .w>div{display:grid;gap:12px;align-self:center;padding-bottom:36px}.prof h1{color:#fff}.prof .sp{color:#7fd6da;font-size:1.2rem}.creds{display:grid;gap:2px}.creds li:not(:first-child){font-size:1.05rem;color:#d5e4f1}.prof .when{color:inherit}.prof .act{margin-top:10px}
 .split.pg{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}#book>h2{margin-bottom:18px}
 .about h2:not(:first-child){margin-top:32px}.ticks{display:grid;gap:10px;margin-top:14px}.ticks li{display:grid;grid-template-columns:auto 1fr;gap:12px}.ticks svg{color:var(--teal);margin-top:4px;stroke-width:2.4}
 .share{margin-top:32px}
